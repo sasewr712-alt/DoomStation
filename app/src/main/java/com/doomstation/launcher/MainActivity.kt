@@ -239,7 +239,7 @@ private fun GamesScreen() {
             Text(message, color = Muted, fontSize = 10.sp)
         }
         Spacer(Modifier.height(8.dp))
-        Text("DOOMSTATION 0.2.0 • ANDROID", color = Muted, fontSize = 10.sp)
+        Text("DOOMSTATION 0.2.1 • ANDROID", color = Muted, fontSize = 10.sp)
     }
 }
 
