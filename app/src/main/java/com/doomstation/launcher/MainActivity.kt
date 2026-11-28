@@ -117,8 +117,8 @@ private fun inspectGameFile(file: File): WadInfo {
                 val name = rawName.toString(Charsets.US_ASCII).trim('\u0000', ' ', '\t').uppercase(Locale.ROOT)
                 if (name.isNotEmpty()) names.add(name)
             }
-            val hasEpisodeMaps = (1..4).any { episode -> (1..9).any { map -> "E\${episode}M\${map}" in names } }
-            val hasCommercialMaps = (1..30).any { map -> "MAP\${map.toString().padStart(2, '0')}" in names }
+            val hasEpisodeMaps = (1..4).any { episode -> (1..9).any { map -> "E${episode}M${map}" in names } }
+            val hasCommercialMaps = (1..30).any { map -> "MAP${map.toString().padStart(2, '0')}" in names }
             if (signature == "PWAD") {
                 WadInfo(file.nameWithoutExtension, "Patch WAD • load as a mod", "PWAD", false)
             } else if (hasEpisodeMaps) {
@@ -158,7 +158,7 @@ private fun GamesScreen() {
                 val name = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                     val i = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (i >= 0 && cursor.moveToFirst()) cursor.getString(i) else null
-                } ?: "imported-\${System.currentTimeMillis()}.wad"
+                } ?: "imported-${System.currentTimeMillis()}.wad"
                 val ext = name.substringAfterLast('.', "").lowercase()
                 require(ext in setOf("wad", "pk3", "zip")) { "Unsupported file. Choose WAD, PK3 or ZIP." }
                 val safeName = name.replace(Regex("[^A-Za-z0-9._ -]"), "_")
@@ -174,7 +174,7 @@ private fun GamesScreen() {
                 dest
             }.onSuccess { file ->
                 importedFiles.add(file)
-                message = "Imported: \${file.name}"
+                message = "Imported: ${file.name}"
             }.onFailure { error -> message = error.message ?: "Import failed." }
         }
     }
@@ -184,7 +184,7 @@ private fun GamesScreen() {
         Text("Your classic FPS collection", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("\${importedFiles.size} FILE(S) IN LIBRARY", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+            Text("${importedFiles.size} FILE(S) IN LIBRARY", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f))
             Button(onClick = { picker.launch(arrayOf("*/*")) }, colors = ButtonDefaults.buttonColors(containerColor = DoomRed)) {
                 Text("ADD FILE", fontWeight = FontWeight.Bold)
             }
@@ -227,7 +227,7 @@ private fun GamesScreen() {
                             Spacer(Modifier.height(4.dp))
                             Text(info.subtitle, color = Muted, fontSize = 11.sp)
                             Spacer(Modifier.height(7.dp))
-                            Text("\${file.name} • \${file.length() / 1024} KB", color = Muted, fontSize = 10.sp)
+                            Text("${file.name} • ${file.length() / 1024} KB", color = Muted, fontSize = 10.sp)
                             if (info.isPlayableIwad) {
                                 Spacer(Modifier.height(8.dp))
                                 Text("ENGINE REQUIRED • PLAY NOT AVAILABLE YET", color = DoomRed, fontSize = 9.sp, fontWeight = FontWeight.Bold)
