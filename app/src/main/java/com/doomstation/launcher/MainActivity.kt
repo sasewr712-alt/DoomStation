@@ -79,7 +79,7 @@ private fun DoomStationApp() {
     }
 }
 
-private data class WadInfo(val title: String, val subtitle: String, val kind: String, val isPlayableIwad: Boolean)
+private data class WadInfo(val title: String, val subtitle: String, val kind: String, val isPlayableIwad: Boolean, val diagnostics: String = "")
 
 private fun inspectGameFile(file: File): WadInfo {
     val extension = file.extension.lowercase(Locale.ROOT)
@@ -91,7 +91,10 @@ private fun inspectGameFile(file: File): WadInfo {
             val magic = ByteArray(4)
             raf.readFully(magic)
             val signature = String(magic, Charsets.US_ASCII)
-            if (signature != "IWAD" && signature != "PWAD") return WadInfo(file.name, "Invalid WAD header", "INVALID", false)
+            if (signature != "IWAD" && signature != "PWAD") {
+                val raw = magic.joinToString(" ") { "%02X".format(it) }
+                return WadInfo(file.name, "Invalid WAD header", "INVALID", false, "HEADER BYTES: $raw")
+            }
             fun readLeInt(): Long {
                 val b0 = raf.read(); val b1 = raf.read(); val b2 = raf.read(); val b3 = raf.read()
                 if (b3 < 0) throw IllegalArgumentException("Unexpected end of file")
@@ -117,13 +120,17 @@ private fun inspectGameFile(file: File): WadInfo {
                 val name = rawName.toString(Charsets.US_ASCII).trim('\u0000', ' ', '\t').uppercase(Locale.ROOT)
                 if (name.isNotEmpty()) names.add(name)
             }
-            val hasEpisodeMaps = (1..4).any { episode -> (1..9).any { map -> "E${episode}M${map}" in names } }
-            val hasCommercialMaps = (1..30).any { map -> "MAP${map.toString().padStart(2, '0')}" in names }
+            val episodeMaps = names.filter { it.matches(Regex("E[1-4]M[1-9]")) }.sorted()
+            val commercialMaps = names.filter { it.matches(Regex("MAP[0-9]{2}")) }.sorted()
+            val hasEpisodeMaps = episodeMaps.isNotEmpty()
+            val hasCommercialMaps = commercialMaps.isNotEmpty()
+            val mapSummary = (episodeMaps + commercialMaps).take(8).joinToString(", ").ifEmpty { "none detected" }
+            val diagnostics = "HEADER: $signature • LUMPS: $lumpCount • MAP MARKERS: $mapSummary"
             if (signature == "PWAD") {
-                WadInfo(file.nameWithoutExtension, "Patch WAD • load as a mod", "PWAD", false)
+                WadInfo(file.nameWithoutExtension, "Patch WAD • load as a mod", "PWAD", false, diagnostics)
             } else if (hasEpisodeMaps) {
                 val title = if (file.nameWithoutExtension.contains("doom", true)) "DOOM" else file.nameWithoutExtension
-                WadInfo(title, "IWAD verified • episode-based map set", "IWAD", true)
+                WadInfo(title, "IWAD verified • episode-based map set", "IWAD", true, diagnostics)
             } else if (hasCommercialMaps) {
                 val title = when {
                     file.nameWithoutExtension.contains("tnt", true) -> "DOOM II: TNT"
@@ -132,9 +139,9 @@ private fun inspectGameFile(file: File): WadInfo {
                     file.nameWithoutExtension.contains("doom", true) -> "DOOM II"
                     else -> file.nameWithoutExtension
                 }
-                WadInfo(title, "IWAD verified • commercial map set", "IWAD", true)
+                WadInfo(title, "IWAD verified • commercial map set", "IWAD", true, diagnostics)
             } else {
-                WadInfo(file.nameWithoutExtension, "Valid IWAD container • game family not identified", "IWAD", true)
+                WadInfo(file.nameWithoutExtension, "Valid IWAD container • game family not identified", "IWAD", true, diagnostics)
             }
         }
     } catch (_: Exception) {
@@ -228,6 +235,10 @@ private fun GamesScreen() {
                             Text(info.subtitle, color = Muted, fontSize = 11.sp)
                             Spacer(Modifier.height(7.dp))
                             Text("${file.name} • ${file.length() / 1024} KB", color = Muted, fontSize = 10.sp)
+                            if (info.diagnostics.isNotBlank()) {
+                                Spacer(Modifier.height(5.dp))
+                                Text(info.diagnostics, color = Color(0xFFCF777B), fontSize = 9.sp)
+                            }
                             if (info.isPlayableIwad) {
                                 Spacer(Modifier.height(8.dp))
                                 Text("ENGINE REQUIRED • PLAY NOT AVAILABLE YET", color = DoomRed, fontSize = 9.sp, fontWeight = FontWeight.Bold)
